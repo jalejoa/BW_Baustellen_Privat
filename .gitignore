@@ -1,0 +1,13 @@
+# Data (large binaries, geopackages, imagery — never commit)
+data/
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+env/
+
+# OS
+.DS_Store
