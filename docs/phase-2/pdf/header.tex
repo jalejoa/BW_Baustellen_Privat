@@ -1,0 +1,45 @@
+% Layout for AP2 reports (pandoc -> pdflatex)
+\usepackage{xcolor}
+\definecolor{accent}{HTML}{1F4E79}
+\usepackage{titlesec}
+\titleformat{\section}{\sffamily\Large\bfseries\color{accent}}{}{0pt}{}
+\titleformat{\subsection}{\sffamily\large\bfseries\color{accent}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{2.2ex plus .5ex}{1ex}
+\usepackage{caption}
+\captionsetup{labelformat=empty,font={small,it},justification=justified,singlelinecheck=false,skip=4pt}
+\usepackage{float}
+\floatplacement{figure}{H}
+\usepackage{booktabs}
+\renewcommand{\arraystretch}{1.25}
+\AtBeginEnvironment{longtable}{\small}
+\usepackage{fancyhdr}
+\pagestyle{fancy}\fancyhf{}
+\providecommand{\reportleft}{}\providecommand{\reportright}{}
+\fancyhead[L]{\sffamily\footnotesize\color{gray}\reportleft}
+\fancyhead[R]{\sffamily\footnotesize\color{gray}\reportright}
+\fancyfoot[C]{\sffamily\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\sffamily\footnotesize\thepage}\renewcommand{\headrulewidth}{0pt}}
+\setlength{\parskip}{0.5em}
+\usepackage{etoolbox}
+\AtBeginDocument{\hypersetup{colorlinks=true,linkcolor=accent,urlcolor=accent}}
+% pdfLaTeX fonts + Unicode characters used in the reports
+\usepackage{tgheros}
+\renewcommand{\ttdefault}{lmtt}
+\usepackage{pifont}
+\usepackage{newunicodechar}
+\newunicodechar{✓}{\ding{51}}
+\newunicodechar{≈}{\ensuremath{\approx}}
+\newunicodechar{×}{\ensuremath{\times}}
+\newunicodechar{σ}{\ensuremath{\sigma}}
+\newunicodechar{±}{\ensuremath{\pm}}
+\newunicodechar{·}{\ensuremath{\cdot}}
+\newunicodechar{√}{\ensuremath{\surd}}
+\newunicodechar{→}{\ensuremath{\rightarrow}}
+\newunicodechar{¹}{\textsuperscript{1}}
+\newunicodechar{²}{\textsuperscript{2}}
+\usepackage{microtype}
+% keep headings with at least a few lines of what follows
+\usepackage{needspace}
+\pretocmd{\section}{\needspace{10\baselineskip}}{}{}
+\pretocmd{\subsection}{\needspace{8\baselineskip}}{}{}

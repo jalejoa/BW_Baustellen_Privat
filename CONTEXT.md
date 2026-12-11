@@ -1,0 +1,236 @@
+# CONTEXT — jaar_road_detection (Baulanderschließung)
+
+Briefing for discussing, reasoning about and making decisions on this project **without access
+to the code**. Self-contained: every number needed for a discussion is in here. State as of
+**2026-12-08** (pointer to the AP2 plan and answered questions added 2026-12-11). Where something
+is unresolved, it says so.
+
+> **AP2 execution plan:** the settled decisions for the AP2 model (Siamese change detection,
+> pairs, input, comparisons, split, metrics, statewide run) are in **`docs/AP2_PLAN.md`**, checked
+> against the code in `docs/AP2_PLAN_review.md`. Where this document and the plan differ, the
+> plan wins.
+
+---
+
+## 1. Objective
+
+Applied research project at HfT Stuttgart on **Planet satellite imagery of Baden-Württemberg
+(BW)**. Two chained work packages:
+
+- **AP1 — Road detection (closed; delivered and accepted on 2026-09-15).** A binary U-Net
+  (road / not road) trained on masks derived from ATKIS Basis-DLM road vectors. Its main purpose
+  is **pretraining**: its encoder is meant to be the warm start for the AP2 model. Deliverables:
+  statewide classified road shapefile, pilot rasterization, trained model.
+- **AP2 — Construction-site detection, in progress.** Detect construction sites (new
+  development areas, large building projects) **and when they are active**, from a time series of
+  monthly mosaics. The data basis is done (image archive, site inventory, labels). **No AP2 model
+  has been trained yet**, and the method is not chosen.
+
+Both work packages use the same **pilot region: Region Mittlerer Oberrhein (Karlsruhe),
+≈ 2,135 km²**.
+
+The project builds on the author's own master's thesis code (a construction-site detection
+pipeline on Planet imagery with a custom PyTorch U-Net). Parts were reused, adapted or
+rewritten after an explicit audit (milestone M1.0).
+
+**People:** Michael (technical contact; validates scope and schema decisions), Maryse (provided
+a construction-site database, see §4.3), LGL (Landesamt für Geoinformation und Landentwicklung
+BW: ATKIS road data, building layer, DOP orthophotos). Project language is English; the author
+is not yet fluent in German, German terms are kept as-is.
+
+---
+
+## 2. Current architecture
+
+Not an application or service: a set of **batch Python scripts** plus a **labeling kit in
+QGIS**, all on one Linux workstation with a GPU.
+
+```
+Planet Basemaps API ─► monthly quads (GeoTIFF) ─► one VRT mosaic per month (all of BW)
+
+ATKIS Basis-DLM ─► buffered road polygons ─► AP1 deliverable shapefiles
+
+AP1: rasterize binary mask → 512×512 tiles → spatial train/val/test split
+     → per-band normalization → U-Net training → visual QC
+
+AP2: building layer (filtered by year) + visual check ─► 70 candidate sites (points)
+     ─► labeling kit: RGB crops 1×1 km per site and month + QGIS time slider
+     ─► hand-drawn polygons per site and month (labels.gpkg) + per-site attributes (sites.gpkg)
+     ─► [NOT BUILT] 8-band dataset per site/month → split by site → model with AP1 warm start
+```
+
+**Where things live (for reference only):** code in `src/`; imagery in `data/planet/` (~2.5 TB);
+vectors in `data/geopackages/` (`roads_gw.gpkg`, official AP2 labels `labels.gpkg`, site
+attributes `sites.gpkg`); AP1 models in `data/models/`; reports in `docs/phase-1/` and
+`docs/phase-2/`; weekly logbook in `docs/logbook/`. The AP2 labeling kit lives **outside the
+repository** in `/data/site_crops/` (~430 MB, portable).
+
+---
+
+## 3. Stack and key dependencies
+
+| Component | Version / detail |
+|---|---|
+| Python | 3.13, one venv shared with the thesis code |
+| Deep learning | PyTorch 2.9.1 (CUDA 13.0), GPU NVIDIA RTX A5000 24 GB |
+| Geodata | rasterio 1.4.3, geopandas 1.1.1, fiona 1.10.1, pyogrio 0.11.1, shapely 2.1.2, pyproj 3.7.2, GDAL 3.8.4 (CLI) |
+| Other | numpy 2.3.5, pandas 2.3.3, matplotlib 3.10.8, requests, python-dotenv |
+| GIS | QGIS 3.34 (labeling, visual review; its system Python edits the QGIS project files) |
+| Reports | Markdown → PDF with pandoc + pdflatex |
+
+**Input data**
+
+- **Planet Basemaps**, product `ps_monthly_sen2_normalized_analytic_8b_sr`: monthly
+  "best-pixel" composite, 8 surface-reflectance bands (coastal blue … NIR, uint16) + band 9 =
+  alpha mask (65532 valid / 0 no data), ~4.78 m/px, native EPSG:3857, 270 quads per month for BW.
+- **Archive:** 2020-07 – 2026-09, **55 months**, March–November only (2020: only Jul/Aug/Nov;
+  2026: Mar–Sep). 2020-07 covers only the eastern 47 % of BW and not the pilot region.
+- **ATKIS Basis-DLM** road axes (LGL), for AP1.
+- **Building layer (Gebäude)** with a `beginn` attribute, used to find AP2 candidates.
+- **Thesis labels:** 135 sites, 13 inside the pilot region.
+- **Maryse's construction-site database** (see §4.3, currently not used).
+
+---
+
+## 4. Decisions taken (why, and what was rejected)
+
+### 4.1 General / data
+
+| Decision | Why | Rejected alternatives |
+|---|---|---|
+| Planet monthly basemap, not daily scenes | Already composited and cloud-reduced, same product every month; daily-scene post-processing did not fit the time budget | PlanetScope daily scenes (better temporal resolution, much more processing); Sentinel-2 (free, but 10–20 m/px) |
+| Keep native EPSG:3857, no resampling | Avoids interpolating Planet pixels; masks are rasterized on the Planet grid | Reproject everything to EPSG:25832 |
+| Download all of BW, not only the pilot | Same product and extent as AP1; allows scaling without re-downloading | Pilot region only |
+| Exclude December–February | Snow, low sun, dormant vegetation: little value for detecting construction (author's domain judgement) | Full-year series |
+| Add 2021 as a full season | "Before construction" baseline | — |
+| Band 9 = alpha mask | Confirmed in the data (0 / 65532) | Treat it as a quality (UDM) band |
+
+### 4.2 AP1 (roads) — final model: test IoU 0.444, F1 0.600, precision 0.579, recall 0.636
+
+| Decision | Why | Rejected alternatives |
+|---|---|---|
+| **Binary** model (road / not road) | Confirmed by Michael on 2026-09-01 | Multi-class by road type (asked in the original brief; the 4-class taxonomy is kept only as vector metadata) |
+| Rail excluded from the mask | Not a road | Rail as positive |
+| Train on the pilot region only | Working assumption agreed at the start | All of BW (identified as the biggest untested lever) |
+| **Spatial** split | Avoids leakage between neighbouring tiles | Random per-tile split from the thesis (rewritten) |
+| Tempered weighted BCE (pos_weight = √(bg/fg) ≈ 5.98) + Dice, α = 0.5, ReduceLROnPlateau, base width 64 | Best of 11 runs; favours recall on thin/rural roads | Unweighted loss, cosine LR, α 0.3/0.7, width 32/128; Tversky (never actually ran in the thesis code because of a bug) |
+| Patch 512×512 | Inherited from the thesis | **Never validated** against another size |
+
+### 4.3 AP2 (construction sites)
+
+**Current numbers:** 70 sites identified, 5 discarded, **65 active**, labeled with **518
+polygons** (5–16 per site, median 7); plus 13 thesis sites with 85 polygons → **78 sites / 603
+polygons**. Activity spans 5–52 months per site (median 19). Labeling kit: 2,157 crops.
+
+| Decision | Why | Rejected alternatives |
+|---|---|---|
+| Own site inventory: candidates from the building layer filtered by year of `beginn` (2020–2025), each confirmed visually in the monthly mosaics | Gives sites with visible activity inside the archive period | Using an external database as the primary source |
+| **Maryse's database: received but not used for now** | Some of its sites in the pilot region were checked *after* the visual inventory was done; none of the checked ones showed construction in progress. The inventory already has enough sites to train | Merging it in now. **Kept as a reserve** if more labels are needed to make training more robust |
+| Label polygons per site **and month**, on 1×1 km RGB crops (bands 6/4/2) | Usable for single-image segmentation and later for a two-date (Siamese) model; crops are portable | One yes/no flag per site; labeling on full mosaics |
+| Contrast stretch 2–98 % **per site** (same for all its months), baked into 8-bit crops | Colour changes between months are real, not contrast re-adjustments | QGIS global stretch (it caused false positives: sites 20, 31, 32) |
+| Any other construction visible in a crop is also digitized | Avoids teaching the model that construction is background | Labeling only the main site |
+| Site dates = first / last month with **visible activity** | Monthly composites cannot date the works exactly | Visual start/end estimates |
+| One hand-picked post-construction image per site, **April–September only**, as a rule the year after | Comparable season; Oct/Nov have low sun, long shadows and defective mosaics. 64 of 65 sites have one | Automatic choice by image-quality metrics (matched only 5 of 34 manual picks) |
+| Thesis labels only inside the pilot region; new labels win where both exist | Same AOI as AP1; avoids conflicting labels | Using all 135 thesis sites |
+| All months of a site go to the same split | Avoids train/test leakage | Split per image |
+| Exclude 2023-11 from training/validation (kept on disk) | Mosaic QC outlier (unmasked haze); no polygons on it | Keep it as a hard example |
+| Keep 2020-08 for the pilot-region model | Clipping is local: 1.4 % of pilot pixels have red = 0, none at the 9 sites labeled in that month | Exclude it (decided, then reverted on 2026-12-08) |
+| Discard sites 20, 29, 31, 32, 42 | False positives: roof brightness, solar panels, parked cars | — |
+| Planned first model: single-image segmentation (construction / no construction) with the AP1 encoder as warm start; Siamese model afterwards | Reuses AP1; labels support both | — (land-cover comparison still under consideration, see §6) |
+
+---
+
+## 5. Constraints
+
+- **Frozen data.** Planet access **ended** in November 2026 (key valid, no mosaics listed). The
+  archive is final: no new months, no re-downloads, no replacement of damaged files.
+- **Temporal resolution.** Monthly composites: activity can only be dated to the month, and each
+  mosaic blends several acquisitions. No Dec–Feb.
+- **Spatial resolution.** ~4.78 m/px: thin streets and small sites are near the limit.
+- **Small sample.** 78 sites / 603 polygons is small for a deep model.
+- **Seasonal scope.** Post-construction images are only April–September, so the model is
+  expected to be reliable on April–September imagery; October/November performance is unknown.
+- **Infrastructure.** One workstation (RTX A5000, 24 GB). The data disk (9.1 TB) is 88 % full
+  (~1.1 TB free), Planet imagery alone ~2.5 TB. An antivirus scan once saturated disk I/O for
+  hours.
+- **Costs.** No cloud costs. The relevant cost was Planet access, which is no longer available.
+  LGL data are open data (dl-de/by-2-0: the source must be credited).
+- **Time.** The author works about 3 days per week on the project.
+- **Not applicable:** latency, exchange/broker. This is not a real-time or trading system;
+  everything runs in batch.
+
+---
+
+## 6. Open problems and pending questions
+
+Honest list of what is **not** resolved.
+
+**AP2 — model and dataset (the main open front)**
+1. **No AP2 model and no dataset builder exist yet** (milestones M2.4–M2.6 not started).
+2. ~~Method not chosen~~ **Answered (AP2_PLAN D1, D3, D4):** Siamese change detection
+   (FC-Siam-diff vs. FC-Siam-conc, shared AP1 encoder) on pairs of (pre-construction reference,
+   month t). It is compared against the thesis model as delivered and against a single-image
+   U-Net retrained on the same data.
+3. **Train/val/test split by site (M2.4) — rule answered (AP2_PLAN D6):**
+   - test ≈ 15 sites drawn only from the 61 eligible new sites (excluding 7, 21, 34 and 51, which
+     overlap thesis-train sites); the thesis sites go to train/val only;
+   - stratified by hand; fixed once, before training.
+   - The concrete split is still to be proposed and approved.
+4. **Negatives and unlabeled months (under discussion, see AP2_PLAN_review F5):**
+   - Not every month was labeled. Inside a site's active span, 498 of 1,039 months (new sites)
+     and 59 of 157 (thesis sites) have a polygon. Construction is present in the unlabeled ones,
+     so they are unknown, not negative.
+   - Site-level negatives come from the months before the start and after the end.
+   - General negatives can come from any month at locations away from the known sites. How to
+     choose those locations safely is open, because the inventory is not exhaustive.
+5. **"Finished" vs. "active":** when a site stops being construction is subjective; an explicit
+   per-site, per-month status (none / active / finished / unclear) was considered, not built.
+6. **Consistency between thesis and new labels:** possibly made with different criteria; not
+   checked.
+7. **Real start/end intervals** (between the labeled month and the nearest image without
+   activity): postponed by the author.
+8. **Masking zero-valued pixels** when building the dataset (safeguard for 2020-08): proposed,
+   not yet confirmed.
+9. **17 of the 85 thesis polygons** fall in months that are not in the archive (mostly Dec–Feb)
+   and will be left out.
+10. ~~Is the AP1 road encoder actually useful?~~ **Answered by design (AP2_PLAN D5):** a
+    from-scratch ablation of the same Siamese model will measure it. The result is still
+    pending.
+11. **When to bring in Maryse's database:** only if more labels are needed. No criterion yet for
+    "needed" (e.g. a validation-metric plateau, or poor performance on specific site types).
+    Its sites would also need to be checked for visible activity first.
+
+**AP1 — questions left open**
+12. Recall vs. precision priority for roads: recall was chosen without a firm answer on the end
+    use.
+13. Patch size, augmentation, weight decay and statewide training were **never tested**.
+
+**Data and infrastructure**
+14. **8-bit crops clip very bright surfaces** (e.g. site 65): affects only visual
+    interpretation, not the model data; not checked on the other sites.
+15. **Defective November mosaics** (2023-11, 2024-11) at many sites.
+16. **Reproducibility:** most of the recent work (code, docs, logbook) is not yet committed to
+    git and has no remote copy; the environment is pinned in `requirements.txt` only since
+    2026-12-08 and has not been tested on another machine.
+17. **Labeling kit outside the repository:** labels edited in QGIS must be copied back to the
+    official files after every edit.
+18. **LGL DOP orthophoto WMS** was failing on 2026-12-08 (server-side "dataset not found"); it is
+    only a visual reference, not a model input.
+19. Whether to ask IT to exclude the data disk from antivirus scans and `updatedb`.
+
+---
+
+## 7. Glossary
+
+| Term | Meaning |
+|---|---|
+| AP1 / AP2 | Arbeitspaket 1 (roads) / 2 (construction sites) |
+| Baulanderschließung | Development of building land; the project's overall theme |
+| ATKIS Basis-DLM | Official German topographic vector dataset (roads, land use) |
+| LGL | State surveying office of BW |
+| DOP | Digital orthophoto (20 cm aerial imagery from LGL) |
+| Quad / mosaic / VRT | Planet tile (one GeoTIFF) / all quads of a month / virtual GDAL mosaic over them |
+| Crop | 1×1 km RGB image of one site and one month, used for labeling |
+| Pre / during / post | Crop phase relative to a site's activity period |
+| Pilot region | Region Mittlerer Oberrhein (Karlsruhe), the training area for both APs |
+| Warm start | Initializing the AP2 model with the AP1 encoder weights |
