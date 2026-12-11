@@ -1,5 +1,9 @@
 # Data (large binaries, geopackages, imagery — never commit)
-data/
+data/*
+!data/geopackages/
+data/geopackages/*
+!data/geopackages/labels.gpkg
+!data/geopackages/sites.gpkg
 
 # Python
 __pycache__/
@@ -8,6 +12,10 @@ __pycache__/
 .venv/
 venv/
 env/
+.env
 
 # OS
 .DS_Store
+
+# Local editor config
+docs/.obsidian/

@@ -1,0 +1,37 @@
+# Python dependencies of jaar_road_detection, pinned to the versions in the working venv
+# (/home/ayala/masterthesis/venv, Python 3.13) as of 2026-12-08.
+#
+# Install:
+#   pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cu130
+# (torch is the CUDA 13.0 build; drop the extra index and the "+cu130" suffix for a CPU-only install.)
+#
+# Non-pip requirements (system):
+#   - GDAL 3.8.4 command-line tools (gdalbuildvrt, ogrinfo). src/build_vrt.py tries the
+#     osgeo.gdal Python bindings first and falls back to the gdalbuildvrt CLI; the venv has no
+#     bindings, so the CLI is what is actually used.
+#   - QGIS 3.34 with its system Python (/usr/bin/python3, which provides `qgis` and `osgeo`):
+#     needed only for the .qgz scripts of the AP2 labeling kit in /data/site_crops/_scripts/.
+#   - pandoc + pdflatex for the PDF reports (docs/phase-2/pdf/build.sh); pandoc can be
+#     installed with `pip install pypandoc-binary` in a separate venv.
+
+# Deep learning
+torch==2.9.1+cu130
+
+# Raster / vector geodata
+rasterio==1.4.3
+fiona==1.10.1
+geopandas==1.1.1
+pyogrio==0.11.1
+shapely==2.1.2
+pyproj==3.7.2
+
+# Numerics, tables, plots
+numpy==2.3.5
+pandas==2.3.3
+matplotlib==3.10.8
+pillow==12.0.0
+
+# Planet API access and configuration
+requests==2.32.5
+urllib3==2.5.0
+python-dotenv==1.2.2
