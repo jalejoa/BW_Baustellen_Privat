@@ -7,7 +7,7 @@ is unresolved, it says so.
 
 > **AP2 execution plan:** the settled decisions for the AP2 model (Siamese change detection,
 > pairs, input, comparisons, split, metrics, statewide run) are in **`docs/AP2_PLAN.md`**, checked
-> against the code in `docs/AP2_PLAN_review.md`. Where this document and the plan differ, the
+> against the code and data (history in `docs/phase-2/ap2_plan_history/`). Where this document and the plan differ, the
 > plan wins.
 
 ---
@@ -86,7 +86,10 @@ repository** in `/data/site_crops/` (~430 MB, portable).
 - **Archive:** 2020-07 – 2026-09, **55 months**, March–November only (2020: only Jul/Aug/Nov;
   2026: Mar–Sep). 2020-07 covers only the eastern 47 % of BW and not the pilot region.
 - **ATKIS Basis-DLM** road axes (LGL), for AP1.
-- **Building layer (Gebäude)** with a `beginn` attribute, used to find AP2 candidates.
+- **Building layer (Gebäude)** with a `beginn` attribute, used to find AP2 candidates. Note:
+  `beginn` is the start date of the ALKIS object version, not the start of construction
+  (~6,000–11,000 buildings per year in the pilot region). It worked as a candidate filter only
+  because every candidate was confirmed visually.
 - **Thesis labels:** 135 sites, 13 inside the pilot region.
 - **Maryse's construction-site database** (see §4.3, currently not used).
 
@@ -118,9 +121,12 @@ repository** in `/data/site_crops/` (~430 MB, portable).
 
 ### 4.3 AP2 (construction sites)
 
-**Current numbers:** 70 sites identified, 5 discarded, **65 active**, labeled with **518
-polygons** (5–16 per site, median 7); plus 13 thesis sites with 85 polygons → **78 sites / 603
-polygons**. Activity spans 5–52 months per site (median 19). Labeling kit: 2,157 crops.
+**Current numbers (2026-12-13):** 71 sites identified, 5 discarded, **66 active** (site 71 was
+found on 2026-12-13 during a negatives review), labeled with **580 polygons** after the
+neighbour-month labeling. In addition, there are **12 usable pilot thesis sites** (thesis 52/265
+are superseded by new sites and 257 has no usable polygon) → **78 sites**. Labeling kit: 2,211
+crops of 1 × 1 km on the ground (~320 px, because one EPSG:3857 pixel of 4.777 m covers
+≈ 3.14 m on the ground at 49° N).
 
 | Decision | Why | Rejected alternatives |
 |---|---|---|
@@ -147,7 +153,7 @@ polygons**. Activity spans 5–52 months per site (median 19). Labeling kit: 2,1
 - **Temporal resolution.** Monthly composites: activity can only be dated to the month, and each
   mosaic blends several acquisitions. No Dec–Feb.
 - **Spatial resolution.** ~4.78 m/px: thin streets and small sites are near the limit.
-- **Small sample.** 78 sites / 603 polygons is small for a deep model.
+- **Small sample.** 78 sites (66 new + 12 thesis) is small for a deep model.
 - **Seasonal scope.** Post-construction images are only April–September, so the model is
   expected to be reliable on April–September imagery; October/November performance is unknown.
 - **Infrastructure.** One workstation (RTX A5000, 24 GB). The data disk (9.1 TB) is 88 % full
@@ -192,8 +198,8 @@ Honest list of what is **not** resolved.
    checked.
 7. **Real start/end intervals** (between the labeled month and the nearest image without
    activity): postponed by the author.
-8. **Masking zero-valued pixels** when building the dataset (safeguard for 2020-08): proposed,
-   not yet confirmed.
+8. **Masking zero-valued pixels** when building the dataset: **decided** (AP2_PLAN D2). Zero
+   pixels are excluded from loss and metrics.
 9. **17 of the 85 thesis polygons** fall in months that are not in the archive (mostly Dec–Feb)
    and will be left out.
 10. ~~Is the AP1 road encoder actually useful?~~ **Answered by design (AP2_PLAN D5):** a

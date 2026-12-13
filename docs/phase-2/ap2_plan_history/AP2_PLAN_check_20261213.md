@@ -1,6 +1,6 @@
 # AP2_PLAN — final check before Day 0 (2026-12-13)
 
-Scope: the amended `AP2_PLAN.md` after the verification section of `AP2_PLAN_critique_F5.md`.
+Scope: the amended `docs/AP2_PLAN.md` after the verification section of `AP2_PLAN_critique_F5.md` (same folder).
 Written in the planning chat without code access; facts to be confirmed on Day 0.
 
 **Verdict:** the plan is ready for Day 0. The verification corrected two of the critique's points
@@ -71,3 +71,19 @@ statements stay true and Oct/Nov/Mar seasonal change does not enter the referenc
 - 2020-07 already correctly described; review F3 now carries the correction.
 - Candidate selection used `beginn` 2020–2025: keep the history, but add that `beginn` is the
   ALKIS object-version date.
+
+---
+
+## Verification against the data and decisions (2026-12-13, Claude Code)
+
+| Item | Data | Decision |
+|---|---|---|
+| **C1** | (estimate) | Adopted: budget 10–12 days, with an order of cuts. |
+| **C2** | Confirmed: only 858/2,288 negative months of the new sites have a kit crop. Pilot of 18 months (sites 24, 27, 30) took 1–2 min per 6 months. It found a large unlabeled site in site 24's window, partly **inside** its kit crop, so kit crops do not guarantee that no other construction is present. | The author chose to review rather than reuse. **Per-series review of the whole 512 window for every val/test site** (all months); afterwards the whole window counts as reviewed. The found site was added as site 71 (labeled, training-only). |
+| **C3** | 117 thesis sites outside the pilot; **32 active during 2025_06** (13 labeled exactly then); 87 with some June active after a clean June. | Adopted. These 32 are reserved (never in AP2 training). `beginn` dropped as a recall reference. |
+| **C4** | — | Adopted: mixed references Apr–Sep only. |
+| **C5** | Confirmed: 14 = 12 + thesis 52/265. Without them, 77 sites form 39 groups (largest 10); 40 test-eligible sites in 28 groups. Plus site 71 → 78. | Counts fixed in the plan and CONTEXT; fairness note added. |
+| **C6** | **Partly wrong.** Kit crops are **1 × 1 km on the ground** (`GROUND_SIZE_M = 1000` in `crop_sites.py`). They are ~320 px because EPSG:3857 pixels are 4.777 m in projection units but ≈ 3.14 m on the ground at 49° N. The "319 px ≈ 1.5 km" in the critique verification was a unit error (by Claude Code). | CONTEXT keeps "1 × 1 km"; Q8 marked decided; `beginn` note added. The plan now states every distance in pixels plus its ground equivalent (512 px ≈ 1.6 km). |
+
+Also decided on 2026-12-13 (author): the guard band applies only to the consecutive calendar
+month, and manual class overrides live in `data/geopackages/month_overrides.csv`.

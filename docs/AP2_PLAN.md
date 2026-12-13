@@ -1,18 +1,28 @@
 # AP2 PLAN — Siamese change detection (decisions + execution plan)
 
-Decided on **2026-12-08** in a planning discussion outside the codebase. **Revised on 2026-12-08**
-after the code/data review (`AP2_PLAN_review.md`, findings F1–F4). **Extended on 2026-12-13**
-with finding F5: month classes, joint ignore mask, crop window, proximity groups and general
-negatives (D0, D1, D6, D7). **Amended on 2026-12-13** after the critique
-`AP2_PLAN_critique_F5.md` (B1–B3, A1–A7), checked against the data (see its last section).
-Complements `CONTEXT.md`
+Decided on **2026-12-08** in a planning discussion outside the codebase. Revised and extended on
+2026-12-08 … 2026-12-13 after a code/data review (F1–F5), a critique (B1–B3, A1–A7) and a final
+check (C1–C6), each verified against the data. **This file is the single source for execution.**
+The history of the reasoning (why options were rejected, what was verified) is in
+`docs/phase-2/ap2_plan_history/`; references below such as "review F3", "B1" or "C2" point
+there. Complements `CONTEXT.md`
 (read that first). This document is meant to be executed by Claude Code: decisions here are
 **settled** unless the author reopens them; do not re-debate them, ask if something conflicts
 with the code. Items marked **[AUTHOR TO CONFIRM]** need a one-line answer from the author before
 the step that uses them.
 
-**Budget:** ~7–8 working days (2 calendar weeks at ~3–4 days/week). Extension possible, decided
-at the checkpoint after step 4, not upfront.
+**Budget (revised 2026-12-13, C1):** **10–12 working days**. The plan grew with the F5 design
+(joint rasters, guard bands, mixed references, negatives with contact-sheet review, per-series
+review of val/test windows). Order of cuts if days must be saved:
+1. the hyperparameter sweep;
+2. FC-Siam-conc (run only FC-Siam-diff);
+3. the outer-ring FP review, limited to a fixed sample.
+
+Never cut the statewide evaluation, which is a deliverable.
+
+**Units.** The Planet grid is EPSG:3857 with 4.777 m pixels *in projection units*. At ~49° N one
+pixel covers **≈ 3.14 m on the ground** (4.777 × cos 49°). Distances below are given in pixels
+with the ground equivalent: 256 px ≈ 0.8 km, 320 px ≈ 1 km, 512 px ≈ 1.6 km.
 
 **Principle:** first fulfil every deliverable of the AP2 brief, then add extras that cost hours,
 not days.
@@ -87,14 +97,23 @@ not days.
     "ignore").
   - Step 1 counts the ignore share per crop. Training micro-crops with more than ~50 % ignore
     are skipped (A3).
-- **Unreviewed outer ring (B2).** Labels were drawn on the kit crops of **319 px (≈ 1.5 km)**
-  around each site. These cover only **39 %** of the 512 px window; the outer 61 % was never
-  searched for unknown construction.
-  - **Training:** the outer ring stays negative. The noise is tolerated.
-  - **Val/test:** metrics count only pixels inside the **reviewed area** (the union of the 319 px
-    kit-crop footprints of the sites in the window). Everything else is ignore for the metrics.
-    The false-positive blobs in the outer ring of the test windows are reviewed by eye and
-    reported qualitatively ("n FP blobs, of which m were real unlabeled construction").
+- **Unreviewed area (B2, C2; revised 2026-12-13).** Labels were drawn on the kit crops, which are
+  **1 × 1 km on the ground (~320 px)**. They cover 39 % of the 512 px window. Even inside the kit
+  crop, other construction was not systematically labeled (the labeling targeted one site, then
+  the known neighbours). Only 858 of 2,288 negative months of the new sites have a kit crop at
+  all.
+  - The C2 pilot (sites 24, 27, 30; 18 months) took **1–2 min per 6 months**. It found a large
+    unlabeled site inside site 24's window, now **site 71**.
+  - **Training:** months and areas that were not reviewed stay as the table says (the outer ring
+    is negative). The noise is tolerated.
+  - **Val/test: per-series review of the whole window.** After the split is fixed, every val and
+    test site gets one contact sheet with **all its months** over the full 512 px window, with
+    the existing labels drawn. The author marks any unlabeled construction with its month range
+    (estimate: 3–5 min per site, ~2–3 h for ~30 sites). Findings are labeled, or set to ignore
+    via `month_overrides.csv` or an ignore polygon. After that, the **whole 512 window counts as
+    reviewed** for val/test, in every month, negative months included.
+  - Report the review result (n findings, how handled). Remaining FP blobs in the test windows
+    are still reviewed by eye.
   - **Rejected:** using the `gebaeude_kr` `beginn` attribute to mark likely construction as
     ignore. `beginn` is the start date of the ALKIS object version, not the start of
     construction: the pilot region has ~6,000–11,000 buildings for every year 2017–2026
@@ -107,7 +126,7 @@ not days.
   - **Strata:** dense urban / peri-urban / open (fields, forest), **30 points per stratum (~90
     in total)**. Uniform sampling would be almost only fields and forest.
   - **Exclusion (amended, A5):** negative windows must not overlap any site window. A negative
-    point needs a distance > ~2.2 km to every known site (centre to centre: half of 512 px plus
+    point needs a distance > ~450 px (≈ 1.4 km on the ground) to every known site (centre to centre: half of 512 px plus
     half of 384 px). Negatives use a **384 px macro window** with a random 256 micro-crop. If
     the dense-urban stratum becomes too small, overlap is allowed only there. Check on Day 0.
   - **Months:** 6 Apr–Sep months per point, spread over 2020–2026 (2023_11 never used). This
@@ -137,8 +156,10 @@ not days.
 - **Mixed references in training (B3, amended 2026-12-13).** In D8 the reference (`2024_06`)
   already contains construction at every site active then, a case the clean-reference pairs
   never show.
-  - In **training only**, a fixed share of pairs (~30 %) uses as reference **any earlier month of
-    the site**, before or inside the span. The target is unchanged (the class at t).
+  - In **training only**, a fixed share of pairs (~30 %) uses as reference **any earlier
+    April–September month of the site** (C4), before or inside the span. The target is
+    unchanged (the class at t). The Apr–Sep restriction keeps all references in the same season
+    as the D8 pair.
   - Val/test keep the clean reference.
   - Limitation to report: the test set measures only clean-reference pairs; the
     "reference with construction" case is measured only in D8.
@@ -176,7 +197,7 @@ not days.
     moves from 2024_05 to 2024_07. Always compute references from the current `labels.gpkg`,
     never from older lists.
 - **Crop window (added 2026-12-13):**
-  - **Training:** one **512 × 512 px macro crop** (≈ 2.45 km) per site on the Planet grid. At
+  - **Training:** one **512 × 512 px macro crop** (≈ 1.6 km on the ground) per site on the Planet grid. At
     every epoch, a **256 × 256 px micro-crop** is drawn **uniformly among all positions that
     contain the site**, and the same window is used for the reference and for t.
     - Why: the thesis used 314 px macros with ±20 px jitter, so the site was always near the
@@ -189,9 +210,13 @@ not days.
     stride 128, logits averaged in the overlaps) over each site's 512 macro window.
     - The window is read with a **64 px margin** (640 px), and only the inner 512 is evaluated,
       so border pixels have full context (A6).
-    - Metrics count the reviewed area only (B2), minus ignore and no-data pixels, so the reviewed
-      background around the site counts too.
+    - Metrics count the whole window after the per-series review (D0, C2), minus ignore and
+      no-data pixels, so the background around the site counts too.
   - The same windows and masks are used for every compared model (D4a, D4b, Siamese).
+  - Fairness note (C5): the 13 sites without a clean reference (B1 + site 71) enter the
+    single-image model with all their months, but the Siamese models only through
+    mixed-reference pairs. This is a small difference in training data; mention it in the
+    report.
 
 ### D2 — Input: 8 Planet bands (revised after review F1)
 - **All models use the 8 Planet SR bands.** The thesis model is 8-band (first-layer weights
@@ -254,20 +279,21 @@ not days.
 - **Test set ≈ 15 sites drawn only from the new sites, excluding 7, 21, 34 and 51** (they overlap
   thesis-train sites 52 and 265), and excluding the 12 sites without a clean reference (D1, B1). Reason: the thesis model was trained/validated
   on 11 of the 13 pilot thesis sites; any of them in test would inflate D4a.
-- **The 13 thesis sites go to train/val only.**
+- **The 12 usable pilot thesis sites go to train/val only** (C5): 53, 61, 67, 238, 242, 245, 246,
+  247, 254, 259, 260, 264. Thesis 52 and 265 are superseded by new sites 7/21/34/51, and 257 has
+  no usable polygon. Total: **65 + 1 (site 71) new + 12 thesis = 78 sites**.
 - **Proximity groups (added 2026-12-13).** Two sites whose 512 px macro windows overlap
-  (centroid distance < ~2.45 km) share pixels, so they go to the **same split**.
+  (centroid offset < 512 px in x and y, ≈ 1.6 km on the ground) share pixels, so they go to the **same split**.
   - Groups are built by connecting overlapping windows (connected components), and the split is
     drawn per group, not per site.
-  - 44 of 78 sites have a neighbour closer than 1.2 km.
+  - 44 of 78 sites have a neighbour closer than ~250 px (≈ 0.8 km on the ground).
   - A group that contains a thesis site, or one of 7/21/34/51, goes to train/val as a whole.
-  - **Computed on 2026-12-13 (A4):** 79 sites form **39 groups**; the largest has 11 sites and
-    contains thesis sites. No giant component, so the masking fallback of the critique is not
-    needed.
-    - **45 test-eligible sites in 32 groups** (largest: 5); 40 sites in 28 groups after
+  - **Computed on 2026-12-13 (A4, C5):** without thesis 52/265, 77 sites form **39 groups**; the
+    largest has 10 sites and contains thesis sites. No giant component, so the masking fallback
+    of the critique is not needed.
+    - **45 test-eligible sites in 32 groups** (largest: 5); **40 sites in 28 groups** after
       removing the B1 sites. A ~15-site test set is feasible.
-    - Count of pilot-region thesis sites to re-check on Day 0: 14 found (52, 53, 61, 67, 238,
-      242, 245, 246, 247, 254, 259, 260, 264, 265; 257 excluded), not 12.
+    - Site 71 (added later) joins site 24's group and is training-only (no clean reference).
   - General negative points (D0) join the group of any site whose window they overlap.
     Otherwise they are assigned to a split at random, in the same proportions.
 - Stratify the test set by hand: urban/rural, site size, construction years. (The former rule
@@ -276,8 +302,8 @@ not days.
 
 ### D7 — Metrics
 - Pixel level: precision, recall, F1, IoU (brief). They are computed on the sliding-window
-  prediction over each test site's 512 window, counting only the reviewed area and excluding
-  ignore and no-data pixels (D0, D1).
+  prediction over each test site's 512 window (fully reviewed, D0/C2), excluding ignore and
+  no-data pixels (D0, D1).
   - Aggregation (A6): **micro** (TP/FP/FN summed over all test site-months) is primary;
     per-site **macro** is secondary, because large sites dominate micro.
   - State the test composition: positive months, negative months, negative points.
@@ -298,9 +324,9 @@ not days.
   - **Mosaic quality:** both months pass the mosaic QC (`reports/ap2_mosaic_qc_stats.csv`):
     no flags, 0 % no-data in both control quads (Karlsruhe, Ulm). Neither is a defective month
     like 2023-11, or a partially covered month like 2020-07 (only the eastern ~47 % of BW).
-  - **Inside the labeled period:** 2024–2025 lies within the 2020–2026 archive and the
-    construction years of the inventory, so the LGL building layer (`beginn` 2024–2025) can
-    serve as a weak reference for recall.
+  - **Inside the labeled period:** 2024–2025 lies within the 2020–2026 archive, and 32 known
+    thesis sites outside the pilot region are active in `2025_06`, so recall can be measured
+    (see below).
   - **Rejected:**
     - Pairs mixing seasons (e.g. a spring reference with an autumn target), because seasonal
       change would dominate.
@@ -309,26 +335,37 @@ not days.
     - 2020_07, because its BW coverage is incomplete.
 - **Target definition (B3):** a true positive is **construction active in `2025_06`**, not only
   "new since `2024_06`". This is the criterion for the visual verification.
-- No statewide labels exist → **sampling-based confusion matrix**: stratified random sample of
-  detections and non-detections, visually verified. LGL building layer (`beginn`) as weak
-  reference to estimate recall. Caveat (B2): `beginn` is the ALKIS object-version date, not the
-  construction start, so it is a weak and noisy reference.
+- No statewide labels exist → **sampling-based confusion matrix**:
+  - **Precision:** stratified random sample of detections, visually verified.
+  - **Recall (C3, adopted 2026-12-13):** on known sites outside the pilot region. Of the 117
+    thesis sites outside the pilot region, **32 are active during `2025_06`** (13 with a polygon
+    exactly in `2025_06`). For each, record whether the model detects it in the
+    `2024_06` → `2025_06` run. Report it as "recall on known sites outside the pilot".
+    - These 32 sites are **reserved: never used in any AP2 training**, not even if more data is
+      needed later.
+    - Valid for the AP2 models only, not for D4a (the thesis model was trained on many of them).
+    - If 32 is too few, widen to thesis sites active in any June with a clean previous June,
+      running inference on those windows only (87 such sites).
+  - Non-detections: a random sample only gives a rough miss rate; a rare class makes it useless
+    for recall.
+  - The LGL building layer (`beginn`) is **not** used as a recall reference: it is the ALKIS
+    object-version date, not the construction start.
 
 ---
 
 ## 3. Execution plan
 
-Each step has a check that must pass before moving on.
+Each step has a check that must pass before moving on. The day numbers are the original 7–8-day estimate; the realistic total is 10–12 days (see Budget): Day 0 ≈ 1.5–2, step 1 ≈ 2–3.
 
 | Day | Step | Check |
 |---|---|---|
-| 0 | **Backup** labels (`labels.gpkg`, `sites.gpkg`), labeling kit, code (commit + remote copy). **Compute reference months** (D1), **build proximity groups and fix the test split** (D6); save both to files. **Sample the general negatives** with the new exclusion distance, plus the hard negatives (D0), and hand the contact sheets to the author for review | Author has seen and approved the split; backup exists outside the workstation |
-| 1 | **Step 1 — Dataset builder:** rasterize labels to compressed GeoTIFF on the Planet grid as **joint label rasters** (positive / negative / ignore, D0) on 512 px macro windows; build 8-band stacks per site/month; build pairs (D1); exclude 2023-11; mask zero-valued pixels; targets from `labels.gpkg` only (D0); random 256 micro-crop sampler with mixed references (B3) for training, sliding window with 64 px margin for val/test (D1); guard bands (A1); reviewed-area mask for val/test (B2); masked batch Dice (D3) | Pixel counts of rasterized masks match polygon areas; ignore areas checked on a few sites with neighbours; a few pairs visually checked in QGIS; reference months visually checked |
+| 0 | **Backup** labels (`labels.gpkg`, `sites.gpkg`), labeling kit, code (commit + remote copy). **Compute reference months** (D1), **build proximity groups and fix the test split** (D6); save both to files. **Sample the general negatives** with the new exclusion distance, plus the hard negatives (D0), and hand the contact sheets to the author for review. After the split: **per-series review sheets of all val/test windows** (D0, C2) | Author has seen and approved the split; backup exists outside the workstation; val/test series reviewed and findings handled |
+| 1 | **Step 1 — Dataset builder:** rasterize labels to compressed GeoTIFF on the Planet grid as **joint label rasters** (positive / negative / ignore, D0) on 512 px macro windows; build 8-band stacks per site/month; build pairs (D1); exclude 2023-11; mask zero-valued pixels; targets from `labels.gpkg` only (D0); random 256 micro-crop sampler with mixed references (B3) for training, sliding window with 64 px margin for val/test (D1); guard bands (A1); month overrides (`month_overrides.csv`); masked batch Dice (D3) | Pixel counts of rasterized masks match polygon areas; ignore areas checked on a few sites with neighbours; a few pairs visually checked in QGIS; reference months visually checked |
 | 2 | **Step 2 — Baselines:** thesis model inference on the test set with its own preprocessing (D4a); train retrained single-image model (D4b) | Metrics for both on the test set, same masks |
 | 3–4 | **Step 3 — Siamese:** FC-Siam-diff vs. conc, 2–3 learning rates. **Overnight:** from-scratch ablation (D5) | Validation F1/IoU logged for every run; best config chosen on validation only |
 | 4 | **Step 4 — Test evaluation:** all models on the test set, pixel + object metrics, timings | One comparison table in three levels (D4): thesis as published / thesis as delivered / thesis re-thresholded / single-image retrained / Siamese AP1 / Siamese scratch; micro + macro; false-alarm area; outer-ring FP review (B2) |
 | — | **Checkpoint:** decide whether to extend (see §4) | — |
-| 5–6 | **Step 5 — Statewide:** inference on one date pair, timing, stratified sample, visual verification, confusion matrix | Confusion matrix with sample sizes stated |
+| 5–6 | **Step 5 — Statewide:** inference on one date pair, timing, stratified sample of detections (precision), recall on the 32 reserved thesis sites outside the pilot (D8), confusion matrix | Confusion matrix with sample sizes stated; recall on known sites reported |
 | 7–8 | **Step 6 — Report:** qualitative analysis (typical false positives/negatives), recommendations for production use, limitations, future work | Report PDF |
 
 **Main risk:** step 1 (the dataset builder does not exist yet). If it overruns, cut the
@@ -345,7 +382,7 @@ hyperparameter sweep first, never the statewide evaluation (it is a deliverable)
 3. U-TAE on the full monthly series (answers "when is the site active"; outside the "pairwise"
    brief, so only as an extra experiment).
 4. Remote-sensing foundation models (e.g. DOFA, handles arbitrary band counts; caveat: ViT patch
-   of 16 px ≈ 76 m at 4.78 m/px, pretrained on other sensors).
+   of 16 px ≈ 50 m on the ground, pretrained on other sensors).
 5. Cross-validation by site groups instead of a single split.
 6. NDVI/NDWI as extra input channels (low expected gain: they are band combinations a CNN can
    learn).
