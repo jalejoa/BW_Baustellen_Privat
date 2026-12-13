@@ -172,17 +172,20 @@ Honest list of what is **not** resolved.
    month t). It is compared against the thesis model as delivered and against a single-image
    U-Net retrained on the same data.
 3. **Train/val/test split by site (M2.4) — rule answered (AP2_PLAN D6):**
-   - test ≈ 15 sites drawn only from the 61 eligible new sites (excluding 7, 21, 34 and 51, which
-     overlap thesis-train sites); the thesis sites go to train/val only;
+   - test ≈ 15 sites drawn only from new sites, excluding 7, 21, 34 and 51 (they overlap
+     thesis-train sites) and the 12 sites without a clean reference (they start in 2020_08);
+     whole proximity groups go to one split, which leaves 40 eligible sites in 28 groups; the
+     thesis sites go to train/val only;
    - stratified by hand; fixed once, before training.
    - The concrete split is still to be proposed and approved.
-4. **Negatives and unlabeled months (under discussion, see AP2_PLAN_review F5):**
-   - Not every month was labeled. Inside a site's active span, 498 of 1,039 months (new sites)
-     and 59 of 157 (thesis sites) have a polygon. Construction is present in the unlabeled ones,
-     so they are unknown, not negative.
-   - Site-level negatives come from the months before the start and after the end.
-   - General negatives can come from any month at locations away from the known sites. How to
-     choose those locations safely is open, because the inventory is not exhaustive.
+4. **Negatives and unlabeled months (answered 2026-12-13, see AP2_PLAN D0/D1/D6):**
+   - Unlabeled months inside a site's span → ignore.
+   - Before/after the span: negative for new sites, ignore for thesis sites.
+   - Targets come from joint label rasters of all sites inside a crop. The neighbour-months were
+     labeled to support this.
+   - Training uses 512 px macro windows with a random 256 micro-crop; val/test use a sliding
+     window. Proximity groups keep sites in the same split.
+   - General negatives: ~90 random points stratified by building density, reviewed by eye.
 5. **"Finished" vs. "active":** when a site stops being construction is subjective; an explicit
    per-site, per-month status (none / active / finished / unclear) was considered, not built.
 6. **Consistency between thesis and new labels:** possibly made with different criteria; not

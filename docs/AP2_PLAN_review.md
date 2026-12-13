@@ -1,6 +1,6 @@
 # AP2_PLAN review — findings checked against code and data
 
-**Date:** 2026-12-08 (findings F1–F4) · **Updated:** 2026-12-11 (status of each finding, F5)
+**Date:** 2026-12-08 (findings F1–F4) · **Updated:** 2026-12-11 (status of each finding, F5) · 2026-12-13 (F5 applied)
 **Scope:** `docs/AP2_PLAN.md`, as first written in the planning chat on 2026-12-08, checked
 against the actual code, checkpoints and data on the workstation. Read `CONTEXT.md` and
 `AP2_PLAN.md` first.
@@ -11,9 +11,9 @@ against the actual code, checkpoints and data on the workstation. Read `CONTEXT.
 |---|---|---|
 | F1 | Thesis model is 8-band, no NDVI/NDWI | **Applied** in AP2_PLAN D2 (8 bands for all models; NDVI/NDWI → extras) |
 | F2 | D4a leakage (thesis sites in thesis train/val; overlap with new sites 7, 21, 34, 51) | **Applied** in AP2_PLAN D6 (test only from 61 eligible new sites; thesis sites train/val only) |
-| F3 | Reference month for the "before" image | **Applied** in AP2_PLAN D1 (latest Apr–Sep month ≥ 2 months before start, with fallback flag) |
+| F3 | Reference month for the "before" image | **Applied** in AP2_PLAN D1 (latest Apr–Sep month ≥ 2 months before start). **Corrected 2026-12-13:** `2020_07` has no data in the pilot region, so the 12 "fallback" sites have no clean reference (see correction below and AP2_PLAN D1, B1) |
 | F4 | `first_active_month` = first labeled polygon; `index.csv` `phase` unreliable | **Applied** in AP2_PLAN D0 |
-| F5 | Unlabeled months inside the active span (new 2026-12-11, see below) | **Under discussion** with the author |
+| F5 | Unlabeled months inside the active span (new 2026-12-11, see below) | **Applied** to the plan on 2026-12-13 (D0, D1, D6, D7) |
 | — | D4a checkpoint/threshold | **Confirmed:** `cs_ft_v1_frozen_bcedice_unetv5`, threshold 0.5 |
 | — | D8 date pair | **Confirmed:** `2024_06` → `2025_06` (justification in AP2_PLAN D8) |
 
@@ -108,6 +108,13 @@ different criteria. Report it as "the thesis model as delivered".
 
 ## F3 — Reference month for the "before" image (D1)
 
+> **Correction (2026-12-13).** The statements below that treat `2020_07` as a usable reference
+> are wrong. `2020_07` is 100 % no-data (alpha = 0) at all 12 sites (new 7, 9, 10, 33, 34, 38,
+> 52, 59, 69; thesis 238, 254, 260), as `CONTEXT.md` already said. All 12 have their first
+> labeled month in `2020_08`, the first month with imagery, so **they have no pre-construction
+> image at all**. They count as "no candidate", not "single candidate". Handling: AP2_PLAN D1
+> (excluded from val/test, kept in training).
+
 **New sites (65):**
 - **Usable archive:** 54 months (55 minus the excluded 2023_11).
 - **Candidates:** every site has ≥ 1 Apr–Sep month before its first labeled month (median 8,
@@ -138,7 +145,7 @@ different criteria. Report it as "the thesis model as delivered".
 
 ---
 
-## F5 — Unlabeled months inside the active span (2026-12-11, under discussion)
+## F5 — Unlabeled months inside the active span (2026-12-11, applied 2026-12-13)
 
 **Facts:**
 - **Not every month was labeled, by design.** Labels were drawn on a subset of months per site,
