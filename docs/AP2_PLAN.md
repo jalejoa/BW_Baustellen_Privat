@@ -48,9 +48,9 @@ not days.
   |---|---|---|
   | Labeled month | positive (polygon) | positive (polygon) |
   | Inside span (first → last labeled month), unlabeled | **ignore** | **ignore** |
-  | Month immediately before the first labeled month (guard band, A1) | **ignore** | ignore |
+  | Calendar month immediately before the first labeled month, if imagery exists for it (guard band, A1) | **ignore** | ignore |
   | Earlier months before the start | negative | ignore |
-  | Month immediately after the last labeled month (guard band, A1) | **ignore** | ignore |
+  | Calendar month immediately after the last labeled month, if imagery exists for it (guard band, A1) | **ignore** | ignore |
   | Later months after the end | negative | ignore |
   | Checked by eye, no construction (`status = checked_no_construction` in the neighbour CSV) | negative | negative |
   | The site's own visually checked reference month (D1) | negative | **negative** |
@@ -60,6 +60,19 @@ not days.
   - Guard bands (A1): early site preparation is often not visible as construction, and "finished"
     is subjective. So the month just before the first label and the month just after the last
     label are not used as negatives.
+    - **Only consecutive calendar months (author, 2026-12-13).** The guard band applies only if
+      that neighbour image is exactly one calendar month away. Across the winter gap (no
+      Dec–Feb imagery) or the excluded 2023_11, the nearest image is 3–5 months away and is
+      treated like any other before/after month.
+    - Effect on the 66 labeled new sites: 38 starts and 60 ends keep a guard band; 19 starts
+      and 5 ends do not.
+  - **Manual overrides:** `data/geopackages/month_overrides.csv` (`site, month, class, reason`)
+    sets the class of single site-months on top of this table. The dataset builder applies it
+    last.
+    - First entry: site 71 `2020_08` = ignore. It shows ground preparation, then a pause (grass
+      by `2020_11`). How long it had been in that state is unknown, because there is no earlier
+      imagery.
+    - Cases found in the val/test series review go to the same file.
   - Do not interpolate polygons into unlabeled months (A2), and never for val/test. Optional
     training extra (§4): pixels positive in both bracketing labeled months may be positive in
     between.

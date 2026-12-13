@@ -4,6 +4,7 @@ data/*
 data/geopackages/*
 !data/geopackages/labels.gpkg
 !data/geopackages/sites.gpkg
+!data/geopackages/month_overrides.csv
 
 # Python
 __pycache__/
