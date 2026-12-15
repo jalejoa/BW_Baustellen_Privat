@@ -19,5 +19,7 @@ surviving transcripts and is summarized in a single background file instead of p
 | [[2026-W47]] | 2026-11-16 – 2026-11-22 | Label merge, interim report figures + PDF build, dark crops, site 55 extended |
 | [[2026-W48]] | 2026-11-23 – 2026-11-29 | Extra crops for sites 65/66/68 (`crop_extra.py`); disk saturated by antivirus scan |
 | [[2026-W49]] | 2026-11-30 – 2026-12-06 | Labeling complete (68 sites / 514 polygons) — QA; 2026 crops for site 5; manual label revision |
+| [[2026-W50]] | 2026-12-07 – 2026-12-13 | Label revision finished; interim report v2; AP2 plan (reviews, critique, check); neighbour months; site 71 |
+| [[2026-W51]] | 2026-12-14 – 2026-12-20 | AP2 Day 0: references, groups, split, negatives; sites 72–74 |
 
 No sessions in W42.

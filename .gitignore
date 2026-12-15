@@ -5,6 +5,11 @@ data/geopackages/*
 !data/geopackages/labels.gpkg
 !data/geopackages/sites.gpkg
 !data/geopackages/month_overrides.csv
+!data/geopackages/ap2_reference_months.csv
+!data/geopackages/ap2_reference_review.csv
+!data/geopackages/ap2_proximity_groups.csv
+!data/geopackages/ap2_split.csv
+!data/geopackages/ap2_negatives.gpkg
 
 # Python
 __pycache__/
