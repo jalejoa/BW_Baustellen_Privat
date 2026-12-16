@@ -39,7 +39,7 @@ GRID_REF_MONTH = "2024_06"   # all monthly VRTs share this grid (checked 2026-12
 
 THESIS_EXCLUDED = {52, 265, 257}       # superseded by new sites / no usable polygon (D6, C5)
 OVERLAP_THESIS = {"n7", "n21", "n34", "n51"}  # overlap thesis-train sites 52/265 (D6)
-EXCLUDED_MONTHS = {"2023_11", "2020_07"}      # 2023_11 QC outlier; 2020_07 no data in the pilot
+EXCLUDED_MONTHS = {"2023_11", "2020_07", "2024_11", "2021_11"}  # 2023_11 QC outlier; 2020_07 no data in the pilot; 2024_11, 2021_11 defective mosaics (series review 2026-12-16)
 TEST_TARGET, VAL_TARGET = 15, 15
 SEED = 20261214
 

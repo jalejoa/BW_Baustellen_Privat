@@ -35,7 +35,7 @@ n28,2020_08,ok,,
 n30,2020_08,no,"works in 2020_08, pause 2020_11, restart 2021_03; 2020_11 not used (Nov, outside Apr–Sep rule)",none
 n35,2020_08,ok,,
 n36,2020_08,ok,,
-n37,2021_07,ok,,
+n37,2021_07,ok,"start corrected to 2021_08 (series review, 2026-12-16); rule reference moves",
 n39,2022_09,ok,defecto → 2022_08,2022_08
 n40,2021_07,ok,,
 n41,2021_09,ok,,
@@ -49,7 +49,7 @@ n49,2022_09,ok,,
 n50,2022_07,ok,,
 n51,2021_07,ok,,
 n53,2025_09,ok,obra desde 2025_06,2025_05
-n54,2021_04,ok,,
+n54,2021_04,ok,"better reference (series review, 2026-12-16)",2020_08
 n55,2021_09,ok,,
 n56,2021_09,ok,,
 n57,2023_06,ok,,

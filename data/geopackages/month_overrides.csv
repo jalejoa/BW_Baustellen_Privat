@@ -21,3 +21,5 @@ site,month,class,reason
 62,2022_10,ignore,"site preparation visible before first label (reference strip review, 2026-12-14)"
 62,2022_11,ignore,"site preparation visible before first label (reference strip review, 2026-12-14)"
 30,2020_08,ignore,"works visible, then pause (no works in 2020_11), restart 2021_03; author 2026-12-15"
+15,2022_11,ignore,"image defect (rainbow haze) in a negative month (series review, 2026-12-16)"
+25,2020_08,ignore,"damaged image in a negative month (series review, 2026-12-16)"
