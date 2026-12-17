@@ -129,7 +129,7 @@ not days.
     point needs a distance > ~450 px (≈ 1.4 km on the ground) to every known site (centre to centre: half of 512 px plus
     half of 384 px). Negatives use a **384 px macro window** with a random 256 micro-crop. If
     the dense-urban stratum becomes too small, overlap is allowed only there. Check on Day 0.
-  - **Months:** 6 Apr–Sep months per point, spread over 2020–2026 (2023_11 never used). This
+  - **Months:** 6 Apr–Sep months per point, spread over 2020–2026 (excluded months never used: 2020_07, 2021_11, 2023_11, 2024_11). This
     allows (reference, t) pairs with an all-negative target.
   - **Review:** one contact sheet per point (the 6 months side by side) plus a CSV (`ok` /
     `discard`). A discarded point with construction is a candidate new site. If many are
@@ -175,7 +175,8 @@ not days.
   - Why "latest" and not "earliest": less unrelated change (vegetation, neighbouring construction,
     composite drift) between reference and t; the earliest month can be up to ~6 years before t.
     The 2-month buffer guards against unlabeled early site preparation.
-  - **Sites without any clean reference (B1, corrected 2026-12-13).** 12 sites have their first
+  - **Sites without any clean reference (B1, corrected 2026-12-13).** (After Day 0: 17 sites, see
+    "Day 0 results" in §3.) 12 sites have their first
     labeled month in `2020_08`, the first month with imagery: new 7, 9, 10, 33, 34, 38, 52, 59,
     69 and thesis 238, 254, 260.
     - `2020_07` is **100 % no-data** at all 12 (alpha band = 0); it does not cover the pilot
@@ -294,6 +295,7 @@ not days.
     - **45 test-eligible sites in 32 groups** (largest: 5); **40 sites in 28 groups** after
       removing the B1 sites. A ~15-site test set is feasible.
     - Site 71 (added later) joins site 24's group and is training-only (no clean reference).
+    - Final counts after Day 0 (81 sites, 40 groups, saved split): see "Day 0 results" in §3.
   - General negative points (D0) join the group of any site whose window they overlap.
     Otherwise they are assigned to a split at random, in the same proportions.
 - Stratify the test set by hand: urban/rural, site size, construction years. (The former rule
@@ -360,13 +362,40 @@ Each step has a check that must pass before moving on. The day numbers are the o
 | Day | Step | Check |
 |---|---|---|
 | 0 | **Backup** labels (`labels.gpkg`, `sites.gpkg`), labeling kit, code (commit + remote copy). **Compute reference months** (D1), **build proximity groups and fix the test split** (D6); save both to files. **Sample the general negatives** with the new exclusion distance, plus the hard negatives (D0), and hand the contact sheets to the author for review. After the split: **per-series review sheets of all val/test windows** (D0, C2) | Author has seen and approved the split; backup exists outside the workstation; val/test series reviewed and findings handled |
-| 1 | **Step 1 — Dataset builder:** rasterize labels to compressed GeoTIFF on the Planet grid as **joint label rasters** (positive / negative / ignore, D0) on 512 px macro windows; build 8-band stacks per site/month; build pairs (D1); exclude 2023-11; mask zero-valued pixels; targets from `labels.gpkg` only (D0); random 256 micro-crop sampler with mixed references (B3) for training, sliding window with 64 px margin for val/test (D1); guard bands (A1); month overrides (`month_overrides.csv`); masked batch Dice (D3) | Pixel counts of rasterized masks match polygon areas; ignore areas checked on a few sites with neighbours; a few pairs visually checked in QGIS; reference months visually checked |
+| 1 | **Step 1 — Dataset builder:** rasterize labels to compressed GeoTIFF on the Planet grid as **joint label rasters** (positive / negative / ignore, D0) on 512 px macro windows; build 8-band stacks per site/month; build pairs (D1); exclude 2020-07, 2021-11, 2023-11, 2024-11 (`EXCLUDED_MONTHS`); mask zero-valued pixels; targets from `labels.gpkg` only (D0); random 256 micro-crop sampler with mixed references (B3) for training, sliding window with 64 px margin for val/test (D1); guard bands (A1); month overrides (`month_overrides.csv`); masked batch Dice (D3) | Pixel counts of rasterized masks match polygon areas; ignore areas checked on a few sites with neighbours; a few pairs visually checked in QGIS; reference months visually checked |
 | 2 | **Step 2 — Baselines:** thesis model inference on the test set with its own preprocessing (D4a); train retrained single-image model (D4b) | Metrics for both on the test set, same masks |
 | 3–4 | **Step 3 — Siamese:** FC-Siam-diff vs. conc, 2–3 learning rates. **Overnight:** from-scratch ablation (D5) | Validation F1/IoU logged for every run; best config chosen on validation only |
 | 4 | **Step 4 — Test evaluation:** all models on the test set, pixel + object metrics, timings | One comparison table in three levels (D4): thesis as published / thesis as delivered / thesis re-thresholded / single-image retrained / Siamese AP1 / Siamese scratch; micro + macro; false-alarm area; outer-ring FP review (B2) |
 | — | **Checkpoint:** decide whether to extend (see §4) | — |
 | 5–6 | **Step 5 — Statewide:** inference on one date pair, timing, stratified sample of detections (precision), recall on the 32 reserved thesis sites outside the pilot (D8), confusion matrix | Confusion matrix with sample sizes stated; recall on known sites reported |
 | 7–8 | **Step 6 — Report:** qualitative analysis (typical false positives/negatives), recommendations for production use, limitations, future work | Report PDF |
+
+### Day 0 results (2026-12-14 … 2026-12-17)
+
+Day 0 is done. Details per day in `docs/logbook/2026-W51.md`. Numbers that replace the
+estimates above:
+
+- **Sites: 81** = 69 new (sites 72, 73, 74 added from the negatives review) + 12 pilot thesis;
+  617 polygons in `polygons_Karlsruhe`. Kit: 2,317 crops.
+- **Excluded months: 2020_07** (no data), **2021_11, 2023_11, 2024_11** (defective mosaics;
+  2021_11 and 2024_11 added after the series review, no polygons in them).
+- **References (D1):** 64 clean, all checked by eye (`ap2_reference_months.csv`,
+  `ap2_reference_review.csv`). **17 sites without a clean reference** (training only): the 12
+  B1 sites plus 71, 73, n30, n48 and t245.
+- **Proximity groups:** 40 (largest: 10 sites).
+- **Split (`ap2_split.csv`, approved): test 15 sites / 12 groups, val 14 / 9, train 52 / 19**
+  (all 12 thesis sites in train). Groups with a no-reference site go wholly to train (option a).
+- **Negatives (`ap2_negatives.gpkg`): 118 kept points / 679 point-months**:
+  - 89 random (open 30, peri-urban 30, dense urban 29; 16 random points discarded for
+    construction);
+  - 5 discarded sites (fixed to train);
+  - 24 hard negatives from ATKIS Basis-DLM (8 quarries, 5 solar parks, 4 parking, 7 fields;
+    `data/geopackages/hard_negatives/`), more than the planned ~15 because the author kept all
+    clean solar/parking candidates.
+- **Negative split (D6):** no point overlaps a site window, so all non-fixed points are assigned
+  at random in the site proportions (64 / 17 / 19 %), stratified by density stratum or ATKIS
+  type: **train 77 points (446 point-months), val 19 (109), test 22 (124)**.
+- **Month overrides:** 24 rows in `month_overrides.csv` (reference strips and series review).
 
 **Main risk:** step 1 (the dataset builder does not exist yet). If it overruns, cut the
 hyperparameter sweep first, never the statewide evaluation (it is a deliverable).

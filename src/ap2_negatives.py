@@ -189,6 +189,47 @@ def assign_split(split, ids, why):
     print(g.loc[m, ["neg_id", "source_ref", "split_fixed", "overlaps_site_windows"]].to_string())
 
 
+def split_points():
+    """D6 for negative points: split_fixed wins; else the split of every site whose window the
+    point overlaps (recomputed now); else random in the site proportions of ap2_split.csv,
+    stratified by stratum (random points) or ATKIS type (author points). Discarded points: ''."""
+    g = gpd.read_file(OUT_GPKG, layer="negatives")
+    S = pd.read_csv(GPKG / "ap2_split.csv").set_index("site").split
+    _, P = site_centres_px()
+    g["overlaps_site_windows"] = [overlapping_sites(c + NWIN // 2, r + NWIN // 2, P)
+                                  for c, r in zip(g.win_col0, g.win_row0)]
+    share = S.value_counts(normalize=True).reindex(["train", "val", "test"])
+    g["split"], g["split_rule"] = "", ""
+    use = g.review.fillna("") != "discard"
+    for i in g.index[use]:
+        fixed, ov = str(g.at[i, "split_fixed"] or ""), str(g.at[i, "overlaps_site_windows"] or "").split()
+        if fixed and fixed != "nan":
+            g.at[i, "split"], g.at[i, "split_rule"] = fixed, "fixed"
+        elif ov:
+            sp = {S[s] for s in ov if s in S}
+            if len(sp) != 1:
+                raise SystemExit(f"neg {g.at[i, 'neg_id']} overlaps sites in several splits: {ov}")
+            g.at[i, "split"], g.at[i, "split_rule"] = sp.pop(), "overlap " + " ".join(ov)
+    strat = np.where(g.kind == "random", g.stratum.fillna(""),
+                     g.kind + ":" + g.source_ref.fillna("").str.extract(r"ATKIS (\w+):", expand=False).fillna(""))
+    rng = np.random.default_rng(SEED + 7)
+    for key in sorted(set(strat[use & (g.split == "")])):
+        idx = g.index[use & (g.split == "") & (strat == key)].to_numpy()
+        rng.shuffle(idx)
+        q = share.values * len(idx)
+        n = np.floor(q).astype(int)
+        for j in np.argsort(-(q - n))[: len(idx) - n.sum()]:
+            n[j] += 1
+        lab = np.repeat(share.index.values, n)
+        g.loc[idx, "split"], g.loc[idx, "split_rule"] = lab, "random " + key
+    g.to_file(OUT_GPKG, layer="negatives", driver="GPKG")
+    k = g[use]
+    print("site shares:", share.round(3).to_dict())
+    print(pd.crosstab([k.kind, k.stratum.fillna("")], k.split, margins=True).to_string())
+    pm = k.assign(n=k.months.str.split(",").str.len()).pivot_table(index="kind", columns="split", values="n", aggfunc="sum", margins=True)
+    print("point-months:\n" + pm.to_string())
+
+
 def write(rows, rng, P, T, append):
     old = gpd.read_file(OUT_GPKG, layer="negatives") if append and OUT_GPKG.exists() else None
     start = 0 if old is None else int(old.neg_id.max())
@@ -201,7 +242,7 @@ def write(rows, rng, P, T, append):
             dv = float(next(s.sample([Transformer.from_crs(3857, 25832, always_xy=True).transform(x, y)]))[0])
         out.append(dict(neg_id=k, kind=r["kind"], source_ref=r["source_ref"], stratum=r["stratum"],
                         building_density_500m=round(dv, 3), win_col0=col0, win_row0=row0,
-                        months=pick_months(rng), overlaps_site_windows=overlapping_sites(col0 + NWIN // 2, row0 + NWIN // 2, P),
+                        months=r.get("months") or pick_months(rng), overlaps_site_windows=overlapping_sites(col0 + NWIN // 2, row0 + NWIN // 2, P),
                         geometry=Point(x, y)))
     g = gpd.GeoDataFrame(out, crs=3857)
     if old is not None:
@@ -212,15 +253,20 @@ def write(rows, rng, P, T, append):
 
 
 def add_author(path, crs="25832"):
+    """Append the author's hard negatives (gpkg, or csv with x, y). Optional columns: note
+    (or type) -> source_ref; months (comma list) -> kept as given instead of drawn at random,
+    e.g. the months already reviewed on the candidate sheets."""
     f = gpd.read_file(path) if not path.endswith(".csv") else None
     if f is None:
-        t = pd.read_csv(path)
+        t = pd.read_csv(path, dtype={"months": str})
         f = gpd.GeoDataFrame(t, geometry=gpd.points_from_xy(t.x, t.y), crs=int(crs))
     f = f.to_crs(3857)
     inv = ~grid(); _, P = site_centres_px()
     note = f["note"] if "note" in f else f.get("type", pd.Series([""] * len(f)))
+    months = f["months"] if "months" in f else pd.Series([""] * len(f))
     rows = [dict(kind="hard_author", source_ref=str(n) if pd.notna(n) else "", stratum="", col=(inv * (p.x, p.y))[0],
-                 row=(inv * (p.x, p.y))[1]) for p, n in zip(f.geometry, note)]
+                 row=(inv * (p.x, p.y))[1], months=m if isinstance(m, str) and m else None)
+            for p, n, m in zip(f.geometry, note, months)]
     write(rows, np.random.default_rng(SEED + 1), P, grid(), append=True)
 
 
@@ -272,3 +318,5 @@ if __name__ == "__main__":
         assign_split(args[0], args[2:], args[1])
     elif cmd == "sheets":
         sheets(args)
+    elif cmd == "split":             # D6 split of all kept negative points
+        split_points()

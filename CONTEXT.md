@@ -121,10 +121,10 @@ repository** in `/data/site_crops/` (~430 MB, portable).
 
 ### 4.3 AP2 (construction sites)
 
-**Current numbers (2026-12-13):** 71 sites identified, 5 discarded, **66 active** (site 71 was
-found on 2026-12-13 during a negatives review), labeled with **580 polygons** after the
-neighbour-month labeling. In addition, there are **12 usable pilot thesis sites** (thesis 52/265
-are superseded by new sites and 257 has no usable polygon) → **78 sites**. Labeling kit: 2,211
+**Current numbers (2026-12-17, after AP2 Day 0):** 74 sites identified, 5 discarded, **69 active**
+(site 71 found on 2026-12-13, sites 72–74 on 2026-12-15, all during negatives reviews), labeled
+with **617 polygons**. In addition, there are **12 usable pilot thesis sites** (thesis 52/265
+are superseded by new sites and 257 has no usable polygon) → **81 sites**. Labeling kit: 2,317
 crops of 1 × 1 km on the ground (~320 px, because one EPSG:3857 pixel of 4.777 m covers
 ≈ 3.14 m on the ground at 49° N).
 
@@ -139,7 +139,7 @@ crops of 1 × 1 km on the ground (~320 px, because one EPSG:3857 pixel of 4.777 
 | One hand-picked post-construction image per site, **April–September only**, as a rule the year after | Comparable season; Oct/Nov have low sun, long shadows and defective mosaics. 64 of 65 sites have one | Automatic choice by image-quality metrics (matched only 5 of 34 manual picks) |
 | Thesis labels only inside the pilot region; new labels win where both exist | Same AOI as AP1; avoids conflicting labels | Using all 135 thesis sites |
 | All months of a site go to the same split | Avoids train/test leakage | Split per image |
-| Exclude 2023-11 from training/validation (kept on disk) | Mosaic QC outlier (unmasked haze); no polygons on it | Keep it as a hard example |
+| Exclude 2020-07, 2021-11, 2023-11, 2024-11 (kept on disk) | 2020-07 has no data in the pilot region; the three November mosaics are defective (haze, cloud masks) at many sites (series review 2026-12-16); no polygons on them | Keep them as hard examples; per-site ignore |
 | Keep 2020-08 for the pilot-region model | Clipping is local: 1.4 % of pilot pixels have red = 0, none at the 9 sites labeled in that month | Exclude it (decided, then reverted on 2026-12-08) |
 | Discard sites 20, 29, 31, 32, 42 | False positives: roof brightness, solar panels, parked cars | — |
 | Planned first model: single-image segmentation (construction / no construction) with the AP1 encoder as warm start; Siamese model afterwards | Reuses AP1; labels support both | — (land-cover comparison still under consideration, see §6) |
@@ -153,7 +153,7 @@ crops of 1 × 1 km on the ground (~320 px, because one EPSG:3857 pixel of 4.777 
 - **Temporal resolution.** Monthly composites: activity can only be dated to the month, and each
   mosaic blends several acquisitions. No Dec–Feb.
 - **Spatial resolution.** ~4.78 m/px: thin streets and small sites are near the limit.
-- **Small sample.** 78 sites (66 new + 12 thesis) is small for a deep model.
+- **Small sample.** 81 sites (69 new + 12 thesis) is small for a deep model.
 - **Seasonal scope.** Post-construction images are only April–September, so the model is
   expected to be reliable on April–September imagery; October/November performance is unknown.
 - **Infrastructure.** One workstation (RTX A5000, 24 GB). The data disk (9.1 TB) is 88 % full
@@ -177,13 +177,13 @@ Honest list of what is **not** resolved.
    (FC-Siam-diff vs. FC-Siam-conc, shared AP1 encoder) on pairs of (pre-construction reference,
    month t). It is compared against the thesis model as delivered and against a single-image
    U-Net retrained on the same data.
-3. **Train/val/test split by site (M2.4) — rule answered (AP2_PLAN D6):**
+3. **Train/val/test split by site (M2.4) — rule answered (AP2_PLAN D6), split saved 2026-12-15:**
    - test ≈ 15 sites drawn only from new sites, excluding 7, 21, 34 and 51 (they overlap
-     thesis-train sites) and the 12 sites without a clean reference (they start in 2020_08);
-     whole proximity groups go to one split, which leaves 40 eligible sites in 28 groups; the
-     thesis sites go to train/val only;
+     thesis-train sites) and the sites without a clean reference (17 after Day 0); whole
+     proximity groups go to one split; the thesis sites go to train/val only;
    - stratified by hand; fixed once, before training.
-   - The concrete split is still to be proposed and approved.
+   - **Saved (`data/geopackages/ap2_split.csv`): test 15 sites / val 14 / train 52**, in 40
+     proximity groups. Details in AP2_PLAN §3 "Day 0 results".
 4. **Negatives and unlabeled months (answered 2026-12-13, see AP2_PLAN D0/D1/D6):**
    - Unlabeled months inside a site's span → ignore.
    - Before/after the span: negative for new sites, ignore for thesis sites.
@@ -191,7 +191,9 @@ Honest list of what is **not** resolved.
      labeled to support this.
    - Training uses 512 px macro windows with a random 256 micro-crop; val/test use a sliding
      window. Proximity groups keep sites in the same split.
-   - General negatives: ~90 random points stratified by building density, reviewed by eye.
+   - Negatives (`ap2_negatives.gpkg`), all reviewed by eye: 89 random points stratified by
+     building density, the 5 discarded sites, and 24 hard negatives from ATKIS (quarries, solar
+     parks, parking, fields) → 118 points / 679 point-months; split train 77 / val 19 / test 22.
 5. **"Finished" vs. "active":** when a site stops being construction is subjective; an explicit
    per-site, per-month status (none / active / finished / unclear) was considered, not built.
 6. **Consistency between thesis and new labels:** possibly made with different criteria; not
@@ -217,9 +219,10 @@ Honest list of what is **not** resolved.
 **Data and infrastructure**
 14. **8-bit crops clip very bright surfaces** (e.g. site 65): affects only visual
     interpretation, not the model data; not checked on the other sites.
-15. **Defective November mosaics** (2023-11, 2024-11) at many sites.
-16. **Reproducibility:** most of the recent work (code, docs, logbook) is not yet committed to
-    git and has no remote copy; the environment is pinned in `requirements.txt` only since
+15. ~~Defective November mosaics~~ **Handled (2026-12-16):** 2021-11, 2023-11 and 2024-11 are
+    excluded; isolated defects in other months are set to ignore in `month_overrides.csv`.
+16. **Reproducibility:** code, docs, logbook and label files are committed and pushed to the
+    private GitHub remote (since 2026-12-15); the environment is pinned in `requirements.txt` only since
     2026-12-08 and has not been tested on another machine.
 17. **Labeling kit outside the repository:** labels edited in QGIS must be copied back to the
     official files after every edit.
