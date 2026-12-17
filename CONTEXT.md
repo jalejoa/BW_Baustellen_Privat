@@ -23,8 +23,10 @@ Applied research project at HfT Stuttgart on **Planet satellite imagery of Baden
   statewide classified road shapefile, pilot rasterization, trained model.
 - **AP2 — Construction-site detection, in progress.** Detect construction sites (new
   development areas, large building projects) **and when they are active**, from a time series of
-  monthly mosaics. The data basis is done (image archive, site inventory, labels). **No AP2 model
-  has been trained yet**, and the method is not chosen.
+  monthly mosaics. The data basis is done (image archive, site inventory, labels), and so is Day 0
+  of the AP2 plan (reference months, split, reviewed negatives). The method is chosen (Siamese
+  change detection vs. the thesis model and a single-image U-Net, `docs/AP2_PLAN.md`), but **no
+  AP2 dataset or model has been built yet**.
 
 Both work packages use the same **pilot region: Region Mittlerer Oberrhein (Karlsruhe),
 ≈ 2,135 km²**.
@@ -53,17 +55,21 @@ ATKIS Basis-DLM ─► buffered road polygons ─► AP1 deliverable shapefiles
 AP1: rasterize binary mask → 512×512 tiles → spatial train/val/test split
      → per-band normalization → U-Net training → visual QC
 
-AP2: building layer (filtered by year) + visual check ─► 70 candidate sites (points)
+AP2: building layer (filtered by year) + visual check ─► 74 candidate sites (points, 5 discarded)
      ─► labeling kit: RGB crops 1×1 km per site and month + QGIS time slider
      ─► hand-drawn polygons per site and month (labels.gpkg) + per-site attributes (sites.gpkg)
-     ─► [NOT BUILT] 8-band dataset per site/month → split by site → model with AP1 warm start
+     ─► Day 0 (done): reference months, proximity groups, split by group, reviewed negatives
+     ─► [NOT BUILT] joint label rasters + 8-band stacks per site/month → pairs
+         → Siamese models (AP1 encoder warm start) vs. single-image U-Net and the thesis model
 ```
 
 **Where things live (for reference only):** code in `src/`; imagery in `data/planet/` (~2.5 TB);
 vectors in `data/geopackages/` (`roads_gw.gpkg`, official AP2 labels `labels.gpkg`, site
 attributes `sites.gpkg`); AP1 models in `data/models/`; reports in `docs/phase-1/` and
 `docs/phase-2/`; weekly logbook in `docs/logbook/`. The AP2 labeling kit lives **outside the
-repository** in `/data/site_crops/` (~430 MB, portable).
+repository** in `/data/site_crops/` (~1 GB with the Day 0 review sheets); labels edited there are
+synced to the repository with `tools/sync_labels.py`. Entry point for the folders and flows:
+`README.md`.
 
 ---
 
