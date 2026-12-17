@@ -1,0 +1,135 @@
+neg_id,kind,stratum,decision,note
+1,hard_discarded,,ok,
+2,hard_discarded,,ok,
+3,hard_discarded,,ok,
+4,hard_discarded,,ok,
+5,hard_discarded,,ok,
+6,random,open,ok,
+7,random,open,ok,
+8,random,open,ok,
+9,random,open,ok,2021_04 muy brillante
+10,random,open,ok,
+11,random,open,ok,
+12,random,open,ok,
+13,random,open,ok,
+14,random,open,ok,
+15,random,open,ok,
+16,random,open,ok,
+17,random,open,ok,
+18,random,open,ok,
+19,random,open,ok,
+20,random,open,ok,
+21,random,open,ok,
+22,random,open,ok,
+23,random,open,ok,
+24,random,open,duda,aparece una casa de 2025_09 a 2026_04
+25,random,open,ok,
+26,random,open,ok,
+27,random,open,ok,
+28,random,open,ok,
+29,random,open,ok,
+30,random,open,duda,aparece una casa de 2023_06 a 2024_08
+31,random,open,ok,
+32,random,open,ok,
+33,random,open,ok,
+34,random,open,ok,
+35,random,open,ok,
+36,random,peri-urban,ok,
+37,random,peri-urban,duda,se mueve un pequeño tramo de una vía enre 2024_08 y 2025_08
+38,random,peri-urban,ok,
+39,random,peri-urban,ok,
+40,random,peri-urban,ok,
+41,random,peri-urban,ok,
+42,random,peri-urban,ok,
+43,random,peri-urban,no,aparece una obra y queda brillante o alta reflectividad desde 2020_07 hasta 2026_04 en la parte superior izquierda
+44,random,peri-urban,duda,se ve el cambio de trazada de una via menor pero no se ven obras
+45,random,peri-urban,ok,
+46,random,peri-urban,ok,
+47,random,peri-urban,ok,
+48,random,peri-urban,duda,"no se ve obra, pero aparece una pequeña edificación en la parte media izquierda para el 2026_09"
+49,random,peri-urban,ok,
+50,random,peri-urban,no,"aparece una urbanización completa desde 2023_05 y el desarrollo se estabiliza en 2025_05, podría de hecho etiquetarse"
+51,random,peri-urban,ok,
+52,random,peri-urban,ok,
+53,random,peri-urban,duda,"Hay una obra entre 2021_06 y 2022_07, en 2023_090 ya no hay obra"
+54,random,peri-urban,ok,
+55,random,peri-urban,ok,
+56,random,peri-urban,ok,
+57,random,peri-urban,ok,
+58,random,peri-urban,ok,
+59,random,peri-urban,ok,
+60,random,peri-urban,duda,hay una demolición gigante 2022_05 y ya queda así hasta 2026_07
+61,random,peri-urban,ok,
+62,random,peri-urban,ok,
+63,random,peri-urban,ok,
+64,random,peri-urban,ok,
+65,random,peri-urban,ok,
+66,random,dense urban,duda,construcción en 2025_06
+67,random,dense urban,ok,
+68,random,dense urban,ok,
+69,random,dense urban,ok,
+70,random,dense urban,ok,
+71,random,dense urban,duda,construcción a partir de 2023_04 y hasta 2024_06. en 2025_04 estabiliza
+72,random,dense urban,duda,"inicia una gran construcción, parece urbanización en 2026_07"
+73,random,dense urban,ok,
+74,random,dense urban,duda,Construcción en 2022_07
+75,random,dense urban,ok,
+76,random,dense urban,ok,
+77,random,dense urban,discard,
+78,random,dense urban,ok,
+79,random,dense urban,ok,
+80,random,dense urban,ok,
+81,random,dense urban,ok,
+82,random,dense urban,discard,
+83,random,dense urban,ok,
+84,random,dense urban,discard,
+85,random,dense urban,discard,
+86,random,dense urban,discard,
+87,random,dense urban,ok,
+88,random,dense urban,ok,
+89,random,dense urban,duda,"no hay construcciones, pero 2024_04 tiene sombras arcoiris"
+90,random,dense urban,discard,
+91,random,dense urban,ok,
+92,random,dense urban,ok,
+93,random,dense urban,ok,
+94,random,dense urban,discard,
+95,random,dense urban,discard,
+96,random,peri-urban,duda,construcción a partir de 2021_05 y hasta 2023_05. en 2024_08 estabiliza
+97,random,peri-urban,duda,pequeña construcción 2022_05
+98,random,peri-urban,duda,pequeña construcción 2023_09
+99,random,dense urban,duda,construcción en 2023_05
+100,random,dense urban,discard,Obra desde 2021_08 a 2023_05. Candidato a etiquetar.
+101,random,dense urban,ok,
+102,random,dense urban,ok,
+103,random,dense urban,ok,
+104,random,dense urban,duda,construcción en 2020_08
+105,random,dense urban,ok,
+106,random,dense urban,discard,
+107,random,dense urban,discard,
+108,random,dense urban,discard,
+109,random,dense urban,discard,
+110,random,dense urban,duda,"mala imagen en 2020_08, parece un filtro morado y de hecho hay una tonalidad fucsia que es anormal."
+111,hard_author,,ok,candidate review 2026-12-17 (hard_negatives/review_candidates.csv)
+112,hard_author,,ok,candidate review 2026-12-17 (hard_negatives/review_candidates.csv)
+113,hard_author,,ok,"candidate review 2026-12-17 (hard_negatives/review_candidates.csv); excavation + haul tracks 2023–24, flooded 2025"
+114,hard_author,,ok,candidate review 2026-12-17 (hard_negatives/review_candidates.csv); 2021_07 (haze) replaced by 2021_04 on the candidate sheet
+115,hard_author,,ok,candidate review 2026-12-17 (hard_negatives/review_candidates.csv)
+116,hard_author,,ok,candidate review 2026-12-17 (hard_negatives/review_candidates.csv); small construction 2025–26 (not labeled)
+117,hard_author,,ok,candidate review 2026-12-17 (hard_negatives/review_candidates.csv)
+118,hard_author,,ok,candidate review 2026-12-17 (hard_negatives/review_candidates.csv)
+119,hard_author,,ok,candidate review 2026-12-17 (hard_negatives/review_candidates.csv)
+120,hard_author,,ok,candidate review 2026-12-17 (hard_negatives/review_candidates.csv); also quarry presence
+121,hard_author,,ok,candidate review 2026-12-17 (hard_negatives/review_candidates.csv)
+122,hard_author,,ok,candidate review 2026-12-17 (hard_negatives/review_candidates.csv); months removed by the author
+123,hard_author,,ok,candidate review 2026-12-17 (hard_negatives/review_candidates.csv)
+124,hard_author,,ok,candidate review 2026-12-17 (hard_negatives/review_candidates.csv)
+125,hard_author,,ok,candidate review 2026-12-17 (hard_negatives/review_candidates.csv)
+126,hard_author,,ok,candidate review 2026-12-17 (hard_negatives/review_candidates.csv)
+127,hard_author,,ok,candidate review 2026-12-17 (hard_negatives/review_candidates.csv)
+128,hard_author,,ok,candidate review 2026-12-17 (hard_negatives/review_candidates.csv)
+129,hard_author,,ok,candidate review 2026-12-17 (hard_negatives/review_candidates.csv)
+130,hard_author,,ok,candidate review 2026-12-17 (hard_negatives/review_candidates.csv)
+131,hard_author,,ok,candidate review 2026-12-17 (hard_negatives/review_candidates.csv); month removed by the author
+132,hard_author,,ok,candidate review 2026-12-17 (hard_negatives/review_candidates.csv)
+133,hard_author,,ok,candidate review 2026-12-17 (hard_negatives/review_candidates.csv); 2020_08 red band = 0 (57 %)
+134,hard_author,,ok,candidate review 2026-12-17 (hard_negatives/review_candidates.csv)

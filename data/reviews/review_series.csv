@@ -1,0 +1,30 @@
+site,split,reviewed,findings
+n1,val,ok,Defecto en imagen 2023_03
+n2,val,ok,
+n3,val,ok,
+n5,val,ok,inicia en 2023_03
+n6,test,ok,
+n8,val,ok,defecto imagen 2024_11
+n12,test,ok,"defecto imagen 2024_11, bruma arcoiris"
+n14,test,ok,"inicia en 2024_03, ya ajusté la etiqueta en qgis. defecto imagen 2024_11 máscara de nube"
+n15,test,ok,"inicia en 2023_03, defecto imagen 2022_11, bruma arcoiris"
+n18,val,ok,"inicia en 2024_03, imagen dañada 2024_11"
+n19,test,ok,
+n25,val,ok,imagen dañada 2021_11 y 2020_08
+n26,val,ok,imagen dañada 2024_11
+n27,test,ok,imagen dañada 2024_11
+n28,test,ok,imagen dañada 2021_11
+n35,val,ok,imagen dañada 2021_11
+n36,test,ok,imagen dañada 2024_11
+n37,test,ok,"inicia en 2021_08, ya ajusté la etiqueta en qgis. defecto imagen 2024_11"
+n45,test,ok,"defecto imagen 2024_11, bruma arcoiris"
+n47,val,ok,"hay unas lineas azules y verdes en la imagen, "
+n49,val,ok,defecto imagen 2021_11 y 2024_11
+n53,test,ok,
+n54,test,ok,Referencia mejor en 2020_08. Imagen dañada 2024_11. Bruma arcoiris en 2022_11
+n57,test,ok,poca bruma arcoiris en 2024_04 abajo.
+n61,test,ok,imagen dañada 2024_11
+n62,test,ok,
+n63,val,ok,imagen dañada 2024_11
+n65,val,ok,imagen dañada 2021_11
+n70,val,ok,

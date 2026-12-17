@@ -6,7 +6,8 @@ usage:
   ap2_review_sheets.py series [SITE ...]        all months of every val/test window (D0/C2);
                                                 needs data/geopackages/ap2_split.csv
 Inputs: data/geopackages/ap2_reference_months.csv, ap2_proximity_groups.csv (from ap2_day0.py)
-Output: /data/site_crops/_review_day0/{refs,series}/ + a CSV to fill in per review.
+Output: sheets in /data/site_crops/_review_day0/{refs,series}/; the CSV to fill in per review in
+        data/reviews/ (review_refs.csv, review_series.csv; created once, never overwritten).
 
 Overlay colours: yellow = the sheet's own site, cyan = any other site, both only in months where
 that site has a polygon; dashed white = the own site's footprint (union of all its months).
@@ -24,7 +25,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent))
-from ap2_day0 import GPKG, GRID_REF_MONTH, MOSAICS, REVIEW, WIN, archive_months, load_polygons  # noqa: E402
+from ap2_day0 import GPKG, GRID_REF_MONTH, MOSAICS, REVIEW, REVIEWS, WIN, archive_months, load_polygons  # noqa: E402
 
 RGB = [6, 4, 2]
 
@@ -107,7 +108,7 @@ def refs(only):
     with ProcessPoolExecutor(8) as ex:
         for s in ex.map(ref_sheet, [(r, P.loc[r.site]) for _, r in R.iterrows()]):
             print(s, flush=True)
-    csv = REVIEW / "refs" / "review_refs.csv"
+    csv = REVIEWS / "review_refs.csv"
     if not csv.exists():
         R[["site", "ref_month", "first_labeled", "labeled_at_ref_in_window"]].assign(ref_ok="", note="") \
             .to_csv(csv, index=False)
@@ -151,7 +152,7 @@ def series(only):
     with ProcessPoolExecutor(6) as ex:
         for s in ex.map(series_sheet, jobs):
             print(s, flush=True)
-    csv = REVIEW / "series" / "review_series.csv"
+    csv = REVIEWS / "review_series.csv"
     if not csv.exists():
         pd.DataFrame(dict(site=sites, split=[P.loc[s, "split"] for s in sites], reviewed="", findings="")) \
             .to_csv(csv, index=False)
@@ -187,7 +188,7 @@ def strip_sheet(args):
 
 
 def strips(only):
-    R = pd.read_csv(REVIEW / "refs" / "review_refs.csv").merge(
+    R = pd.read_csv(REVIEWS / "review_refs.csv").merge(
         pd.read_csv(GPKG / "ap2_reference_months.csv")[["site", "last_labeled"]], on="site")
     P = pd.read_csv(GPKG / "ap2_proximity_groups.csv").set_index("site")
     R = R[R.site.isin(only)] if only else R[R.ref_ok.isin(["duda", "no"])]

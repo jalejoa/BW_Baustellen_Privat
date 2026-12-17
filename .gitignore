@@ -1,5 +1,6 @@
 # Data (large binaries, geopackages, imagery — never commit)
 data/*
+!data/reviews/
 !data/geopackages/
 data/geopackages/*
 !data/geopackages/labels.gpkg

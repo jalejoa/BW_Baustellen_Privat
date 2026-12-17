@@ -3,7 +3,9 @@
 usage:
   ap2_negatives.py sample                  random points (3 strata x 30) + discarded sites 20/29/31/32/42
   ap2_negatives.py add-author FILE [CRS]   author's hard-negative points (gpkg/csv with x,y); default CRS 25832
-  ap2_negatives.py apply-review JSON        author's review -> gpkg (review, months, months_removed)
+  ap2_negatives.py apply-review [JSON]      author's review -> gpkg (review, months, months_removed);
+                                           reads data/reviews/review_negatives.csv and
+                                           data/reviews/negatives_months_removed.json (or the JSON file given)
   ap2_negatives.py resample [NEG_ID ...]    replace discarded random points (NEG_ID: windows with a new site)
   ap2_negatives.py shift NEG_ID DCOL DROW   move a window (px), e.g. off a neighbouring site window
   ap2_negatives.py assign SPLIT REASON ID.. fix the split of some negative points by hand
@@ -14,7 +16,8 @@ strata open < 0.02 <= peri-urban < 0.15 <= dense urban; 384 px macro window that
 any site's 512 px window (Chebyshev centre distance >= 448 px), nor another negative window
 (>= 384 px), and must lie inside the pilot region; 6 Apr–Sep months in 6 different years 2020–2026.
 Output: data/geopackages/ap2_negatives.gpkg (layer negatives, EPSG:3857),
-        /data/site_crops/_review_day0/negatives/{neg_XXX.png, review_negatives.csv}
+        /data/site_crops/_review_day0/negatives/neg_XXX.png (sheets),
+        data/reviews/review_negatives.csv + negatives_months_removed.json (the author's decisions)
 """
 import sys
 from concurrent.futures import ProcessPoolExecutor
@@ -30,7 +33,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).parent))
-from ap2_day0 import (DENSITY_TIF, GPKG, GRID_REF_MONTH, MOSAICS, RES, REVIEW, WIN,  # noqa: E402
+from ap2_day0 import (DENSITY_TIF, GPKG, GRID_REF_MONTH, MOSAICS, RES, REVIEW, REVIEWS, WIN,  # noqa: E402
                       archive_months, make_density_raster)
 from ap2_review_sheets import read_rgb, stretch_params, to_img  # noqa: E402
 
@@ -41,7 +44,9 @@ N_PER_STRATUM, N_MONTHS = 30, 6
 DISCARDED = [20, 29, 31, 32, 42]
 SEED = 20261214
 OUT_GPKG = GPKG / "ap2_negatives.gpkg"
-OUT_DIR = REVIEW / "negatives"
+OUT_DIR = REVIEW / "negatives"                    # sheets
+REVIEW_CSV = REVIEWS / "review_negatives.csv"     # decision per point (ok / discard, note)
+REMOVED_JSON = REVIEWS / "negatives_months_removed.json"   # {"<neg_id>": [months], "discard": [ids]}
 
 
 def grid():
@@ -132,7 +137,7 @@ def apply_review(removed):
     """Copy the author's decisions (review_negatives.csv) into the gpkg: review = ok / discard,
     months minus the months with visible construction (kept in months_removed)."""
     g = gpd.read_file(OUT_GPKG, layer="negatives")
-    rv = pd.read_csv(OUT_DIR / "review_negatives.csv", dtype=str).fillna("")
+    rv = pd.read_csv(REVIEW_CSV, dtype=str).fillna("")
     rv["neg_id"] = rv.neg_id.astype(int)
     rv = rv.set_index("neg_id")
     g["months_all"] = g["months_all"].fillna(g.months) if "months_all" in g else g.months
@@ -293,7 +298,7 @@ def sheets(only):
     with ProcessPoolExecutor(8) as ex:
         for k in ex.map(sheet, [r.to_dict() for _, r in g.drop(columns="geometry").iterrows()]):
             print(k, end=" ", flush=True)
-    csv = OUT_DIR / "review_negatives.csv"
+    csv = REVIEW_CSV
     allg = gpd.read_file(OUT_GPKG, layer="negatives")
     rev = pd.read_csv(csv) if csv.exists() else pd.DataFrame(columns=["neg_id", "kind", "stratum", "decision", "note"])
     new = allg[~allg.neg_id.isin(rev.neg_id)][["neg_id", "kind", "stratum"]].assign(decision="", note="")
@@ -306,9 +311,9 @@ if __name__ == "__main__":
         sample()
     elif cmd == "add-author":
         add_author(*args)
-    elif cmd == "apply-review":      # JSON: {"<neg_id>": ["YYYY_MM", ...], "discard": [neg_id, ...]}
+    elif cmd == "apply-review":      # optional: path of a JSON file; default REMOVED_JSON
         import json
-        apply_review(json.loads(args[0]))
+        apply_review(json.loads(open(args[0] if args else REMOVED_JSON).read()))
     elif cmd == "resample":          # optional: NEG_ID of discarded points whose window holds a new site
         g = gpd.read_file(OUT_GPKG, layer="negatives").set_index("neg_id")
         resample([(g.loc[int(k), "win_col0"] + NWIN // 2, g.loc[int(k), "win_row0"] + NWIN // 2) for k in args])

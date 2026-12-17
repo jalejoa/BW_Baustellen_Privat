@@ -31,7 +31,8 @@ import rasterio
 REPO = Path("/data/jaar_road_detection")
 GPKG = REPO / "data" / "geopackages"
 MOSAICS = REPO / "data" / "planet" / "mosaics"
-REVIEW = Path("/data/site_crops/_review_day0")
+REVIEW = Path("/data/site_crops/_review_day0")   # review sheets (PNG/JPG, large, not versioned)
+REVIEWS = REPO / "data" / "reviews"             # the author's review decisions (CSV/JSON, versioned)
 DENSITY_TIF = REVIEW / "building_density_500m.tif"
 RES = 4.77731426716          # Planet px in EPSG:3857 units (≈ 3.14 m on the ground at 49° N)
 WIN = 512                    # site macro window (px)
